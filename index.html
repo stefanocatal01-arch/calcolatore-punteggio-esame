@@ -190,7 +190,7 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Completamento</h2>
-            <div class="panel-meta">fino a 10 risposte possibili</div>
+            <div class="panel-meta">fino a 5 parole/risposte tra cui si è indecisi</div>
           </div>
           <div class="badge" id="badge-comp">0 / 10</div>
         </div>
@@ -251,17 +251,18 @@
       return n > 0 ? '+' + s : s;
     }
 
-    function labelFor(n){
-      if (n === 0) return ['Non data', 'nessuna risposta'];
+    function labelFor(n, sectionKey){
+      if (n === 0) return ['Non data', 'Non data o indeciso tra più di 5 parole/risposte'];
       if (n === 1) return ['Sicuro', '1 opzione (risposta certa)'];
-      return ['Indeciso tra ' + n, n + ' opzioni possibili'];
+      const noun = sectionKey === 'comp' ? 'parole/risposte' : 'opzioni';
+      return ['Indeciso tra ' + n, n + ' ' + noun + ' possibili'];
     }
 
     function buildSection(containerId, maxN, totalQuestions, stateKey){
       const container = document.getElementById(containerId);
       container.innerHTML = '';
       for (let n = 0; n <= maxN; n++){
-        const [main, sub] = labelFor(n);
+        const [main, sub] = labelFor(n, stateKey);
         const ev = expected(n);
         const row = document.createElement('div');
         row.className = 'row';
@@ -278,22 +279,47 @@
     }
 
     const state = {
-      mc: Array(6).fill(0),    // n = 0..5
-      comp: Array(11).fill(0)  // n = 0..10
+      mc: Array(6).fill(0),   // n = 0..5
+      comp: Array(6).fill(0)  // n = 0..5
     };
 
     function readSection(stateKey, maxN){
       const arr = state[stateKey];
+      const total = stateKey === 'mc' ? 21 : 10;
       let changed = false;
+
+      // legge e clamp singolo (0..totale)
       document.querySelectorAll(`input[data-key="${stateKey}"]`).forEach(inp => {
         const n = Number(inp.dataset.n);
         let v = Math.floor(Number(inp.value));
         if (!Number.isFinite(v) || v < 0) v = 0;
-        // non forziamo la somma qui, ma limitiamo al totale del gruppo
-        const total = stateKey === 'mc' ? 21 : 10;
         if (v > total) v = total;
-        if (String(v) !== inp.value && inp.value !== '') { inp.value = v; }
         if (arr[n] !== v){ arr[n] = v; changed = true; }
+      });
+
+      // controllo somma: il totale per tipologia non può superare il massimo
+      let sum = 0;
+      for (let n = 0; n <= maxN; n++) sum += (arr[n] || 0);
+      if (sum > total){
+        // riduce l'ultimo campo modificato (o l'ultimo non-zero) per rientrare nel limite
+        let active = document.activeElement;
+        let activeN = (active && active.dataset && active.dataset.key === stateKey) ? Number(active.dataset.n) : -1;
+        let excess = sum - total;
+        const order = [];
+        if (activeN >= 0) order.push(activeN);
+        for (let n = maxN; n >= 0; n--) if (n !== activeN) order.push(n);
+        for (const n of order){
+          if (excess <= 0) break;
+          const take = Math.min(excess, arr[n] || 0);
+          if (take > 0){ arr[n] -= take; excess -= take; changed = true; }
+        }
+      }
+
+      // riscrive i valori normalizzati negli input
+      document.querySelectorAll(`input[data-key="${stateKey}"]`).forEach(inp => {
+        const n = Number(inp.dataset.n);
+        const v = arr[n] || 0;
+        if (inp.value !== String(v)) inp.value = v;
       });
       return changed;
     }
@@ -334,13 +360,13 @@
       const inp = e.target;
       if (!inp.matches('input[data-key]')) return;
       const key = inp.dataset.key;
-      const maxN = key === 'mc' ? 5 : 10;
+      const maxN = key === 'mc' ? 5 : 5;
       readSection(key, maxN);
       render();
     }
 
     buildSection('rows-mc', 5, 21, 'mc');
-    buildSection('rows-comp', 10, 10, 'comp');
+    buildSection('rows-comp', 5, 10, 'comp');
     document.addEventListener('input', onInput);
 
     // Valori iniziali di esempio: tutto sicuro
