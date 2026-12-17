@@ -118,7 +118,8 @@
       font-size:52px; line-height:1; font-weight:800; letter-spacing:-.03em;
       font-variant-numeric:tabular-nums;
     }
-    .result-max{font-size:16px; font-weight:700; opacity:.8; margin-left:4px;}
+    .result-std{font-size:24px; font-weight:800; opacity:.92; margin-left:2px; font-variant-numeric:tabular-nums;}
+    .result-max{font-size:16px; font-weight:700; opacity:.8; margin-left:8px;}
     .result-side{text-align:right;}
     .breakdown{
       margin-top:10px; font-size:13px; font-weight:700; opacity:.92;
@@ -224,9 +225,10 @@
         <div class="result-note">Calcolato in base alle domande in cui sei indeciso tra n opzioni.</div>
       </div>
       <div class="result-side">
-        <div><span class="result-value" id="score-total">0,00</span><span class="result-max">/ 31</span></div>
+        <div>
+          <span class="result-value" id="score-total">0,00</span><span class="result-std">&plusmn; <span id="std-total">0,00</span></span><span class="result-max">/ 31</span>
+        </div>
         <div class="breakdown">
-          <div>Dev. std: <span id="std-total">0,00</span></div>
           <div>Scelta multipla: <span id="break-mc">0,00</span></div>
           <div>Completamento: <span id="break-comp">0,00</span></div>
         </div>
