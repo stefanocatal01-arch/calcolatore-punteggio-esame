@@ -184,6 +184,9 @@
           <div class="sum">Domande assegnate:<b id="sum-mc">0 / 21</b></div>
           <div class="section-score">Punteggio medio<b id="score-mc">0,00</b></div>
         </div>
+        <div class="section-foot" style="padding-top:8px; margin-top:8px; border-top:none;">
+          <div class="sum">Deviazione standard<b id="std-mc">0,00</b></div>
+        </div>
       </section>
 
       <section class="panel" id="panel-comp">
@@ -208,6 +211,9 @@
           <div class="sum">Domande assegnate:<b id="sum-comp">0 / 10</b></div>
           <div class="section-score">Punteggio medio<b id="score-comp">0,00</b></div>
         </div>
+        <div class="section-foot" style="padding-top:8px; margin-top:8px; border-top:none;">
+          <div class="sum">Deviazione standard<b id="std-comp">0,00</b></div>
+        </div>
       </section>
     </div>
 
@@ -220,6 +226,7 @@
       <div class="result-side">
         <div><span class="result-value" id="score-total">0,00</span><span class="result-max">/ 31</span></div>
         <div class="breakdown">
+          <div>Dev. std: <span id="std-total">0,00</span></div>
           <div>Scelta multipla: <span id="break-mc">0,00</span></div>
           <div>Completamento: <span id="break-comp">0,00</span></div>
         </div>
@@ -241,6 +248,15 @@
       if (n <= 0) return 0; // non data
       // indeciso tra n opzioni: 1 corretta, n-1 errate
       return (CORRECT * (1 / n)) + (WRONG * ((n - 1) / n));
+    }
+
+    function variance(n){
+      if (n <= 0) return 0; // non data / esito certo
+      const pCorrect = 1 / n;
+      const pWrong = (n - 1) / n;
+      const ev = (CORRECT * pCorrect) + (WRONG * pWrong);
+      const ex2 = (CORRECT * CORRECT * pCorrect) + (WRONG * WRONG * pWrong);
+      return ex2 - (ev * ev);
     }
 
     function fmt(n){
@@ -330,25 +346,31 @@
     function calc(stateKey, maxN){
       let sum = 0;
       let score = 0;
+      let vari = 0;
       for (let n = 0; n <= maxN; n++){
         const q = state[stateKey][n] || 0;
         sum += q;
         score += q * expected(n);
+        vari += q * variance(n); // domande indipendenti: varianze sommate
       }
-      return {sum, score};
+      return {sum, score, std: Math.sqrt(Math.max(0, vari))};
     }
 
     function render(){
       const mc = calc('mc', 5);
-      const comp = calc('comp', 10);
+      const comp = calc('comp', 5);
+      const totalStd = Math.sqrt((mc.std * mc.std) + (comp.std * comp.std));
 
       document.getElementById('sum-mc').textContent = mc.sum + ' / 21';
       document.getElementById('sum-comp').textContent = comp.sum + ' / 10';
       document.getElementById('score-mc').textContent = fmt(mc.score);
       document.getElementById('score-comp').textContent = fmt(comp.score);
+      document.getElementById('std-mc').textContent = fmt(mc.std);
+      document.getElementById('std-comp').textContent = fmt(comp.std);
       document.getElementById('break-mc').textContent = fmt(mc.score);
       document.getElementById('break-comp').textContent = fmt(comp.score);
       document.getElementById('score-total').textContent = fmt(mc.score + comp.score);
+      document.getElementById('std-total').textContent = fmt(totalStd);
 
       const badgeMc = document.getElementById('badge-mc');
       badgeMc.textContent = mc.sum + ' / 21';
