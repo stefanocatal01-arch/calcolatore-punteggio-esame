@@ -252,7 +252,10 @@
     }
 
     function labelFor(n, sectionKey){
-      if (n === 0) return ['Non data', 'Non data o indeciso tra più di 5 parole/risposte'];
+      if (n === 0) {
+        if (sectionKey === 'comp') return ['Non data', 'Non data o indeciso tra più di 5 parole/risposte'];
+        return ['Non data', 'nessuna risposta'];
+      }
       if (n === 1) return ['Sicuro', '1 opzione (risposta certa)'];
       const noun = sectionKey === 'comp' ? 'parole/risposte' : 'opzioni';
       return ['Indeciso tra ' + n, n + ' ' + noun + ' possibili'];
